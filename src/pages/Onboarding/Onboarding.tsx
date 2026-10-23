@@ -16,7 +16,7 @@ export function Onboarding() {
 				</p>
 			</div>
 
-			<StartButton />
+			<StartButton mode={activeMode} />
 		</div>
 	);
 }

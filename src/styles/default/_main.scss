@@ -11,7 +11,7 @@
 
 	--main-light: #fff;
 	--main-orange: #ff7a50;
-	--main-purple: #9D00FF;
+	--main-purple: #9d00ff;
 }
 
 html {
@@ -19,18 +19,5 @@ html {
 }
 
 body {
-	margin: 0;
-	padding: 0;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-p,
-span {
-	margin: 0;
-	padding: 0;
+	font-family: system-ui, sans-serif;
 }

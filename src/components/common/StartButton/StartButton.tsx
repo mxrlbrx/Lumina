@@ -1,5 +1,9 @@
-import './_startButton.scss'
+import './_startButton.scss';
 
-export function StartButton() {
-	return <button className="start-button">Start Learning</button>;
+type StartButtonProps = {
+	mode: 'lang' | 'dev';
+};
+
+export function StartButton({ mode }: StartButtonProps) {
+	return <button className={`start-button start-button--${mode}`}>Start Learning</button>;
 }

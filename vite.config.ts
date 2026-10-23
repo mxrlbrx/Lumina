@@ -9,7 +9,7 @@ export default defineConfig({
 		react(),
 		VitePWA({
 			registerType: 'autoUpdate',
-			includeAssets: ['favicon.ico', 'icon-192.png', 'icon-512.png'],
+			includeAssets: ['favicon.ico', 'lumina-icon__light__192.png', 'lumina-icon__light__512.png'],
 			manifest: {
 				name: 'Lumina',
 				short_name: 'Lumina',
@@ -19,8 +19,8 @@ export default defineConfig({
 				display: 'standalone',
 				orientation: 'portrait',
 				icons: [
-					{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-					{ src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+					{ src: './icons/lumina-icon__light__192.png', sizes: '192x192', type: 'image/png' },
+					{ src: './icons/lumina-icon__light__512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
 				],
 			},
 		}),
