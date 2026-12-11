@@ -1,0 +1,13 @@
+.settings {
+	width: min(100% - 48px, 620px); margin: 0 auto; padding: max(40px, env(safe-area-inset-top)) 0 48px;
+	h1 { font-size: clamp(28px, 5vw, 36px); letter-spacing: -.045em; line-height: 1.15; }
+	header p, &__section > p { color: #b6bec8; margin-top: 8px; font-size: 14px; }
+	&__section { margin-top: 40px; padding: 24px; border: 1px solid #303139; border-radius: 24px; background: #12151b; }
+	&__section h2 { font-size: 18px; }
+	&__choices { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+	&__choices button { min-width: 120px; min-height: 48px; padding: 10px 20px; border: 1px solid #50535b; border-radius: 100px; color: #e6e9ed; font-weight: 700; }
+	&__choices button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: #171219; }
+	&__choices button:hover:not([aria-pressed='true']) { background: #272a32; }
+}
+@media (min-width: 768px) { .settings { padding-top: 56px; } }
+@media (max-width: 360px) { .settings { width: calc(100% - 32px); } }

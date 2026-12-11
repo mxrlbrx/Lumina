@@ -1,62 +1,81 @@
-import { useState } from 'react';
+import { useRef, useState, type TouchEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useLearning, type LearningMode } from '../../store/uiStore';
-import { advanceCard, initialSession } from './session';
+import { useText } from '../../store/i18n';
+import { answerCard, createSession, revealCard, swipeAction } from './session';
 import './_study.scss';
 
-const cards = {
-	lang: [
-		{ topic: 'French basics', prompt: 'Bonjour', hint: 'What does this mean in English?', answer: 'Hello' },
-		{ topic: 'French basics', prompt: 'Merci', hint: 'What does this mean in English?', answer: 'Thank you' },
-		{ topic: 'French basics', prompt: 'À bientôt', hint: 'What does this mean in English?', answer: 'See you soon' },
-	],
-	dev: [
-		{ topic: 'JavaScript basics', prompt: 'Closure', hint: 'What does a closure retain access to?', answer: 'Its surrounding lexical scope, even after the outer function has returned.' },
-		{ topic: 'JavaScript basics', prompt: 'const', hint: 'What does const prevent?', answer: 'Reassigning the binding. The value itself can still be mutable.' },
-		{ topic: 'JavaScript basics', prompt: 'Promise', hint: 'What does a promise represent?', answer: 'The eventual result or failure of an asynchronous operation.' },
-	],
-};
-
 function DemoSession({ mode }: { mode: LearningMode }) {
-	const [session, setSession] = useState(initialSession);
-	const [revealed, setRevealed] = useState(false);
-	const deck = cards[mode];
-	const complete = session.index >= deck.length;
-	const card = deck[session.index];
+	const t = useText();
+	const cards = mode === 'lang' ? [
+		{ topic: t.englishBasics, prompt: 'Hello', hint: t.frontHint, answer: 'Привет' },
+		{ topic: t.englishBasics, prompt: 'Thank you', hint: t.frontHint, answer: 'Спасибо' },
+		{ topic: t.englishBasics, prompt: 'See you soon', hint: t.frontHint, answer: 'До скорой встречи' },
+	] : [
+		{ topic: t.jsBasics, prompt: 'Closure', hint: t.jsClosureQuestion, answer: t.jsClosureAnswer },
+		{ topic: t.jsBasics, prompt: 'const', hint: t.jsConstQuestion, answer: t.jsConstAnswer },
+		{ topic: t.jsBasics, prompt: 'Promise', hint: t.jsPromiseQuestion, answer: t.jsPromiseAnswer },
+	];
+	const [session, setSession] = useState(() => createSession(cards.length));
+	const [showAnswer, setShowAnswer] = useState(false);
+	const touchStart = useRef<{ x: number; y: number } | null>(null);
+	const lastSwipe = useRef(0);
+	const remaining = new Set(session.queue).size;
+	const complete = remaining === 0;
+	const card = cards[session.queue[0]];
 
 	function answer(known: boolean) {
-		setSession((current) => advanceCard(current, known, deck.length));
-		setRevealed(false);
+		setSession((current) => answerCard(current, known));
+		setShowAnswer(false);
+	}
+	function flip() {
+		if (Date.now() - lastSwipe.current < 500) return;
+		if (!showAnswer) setSession((current) => revealCard(current));
+		setShowAnswer((current) => !current);
+	}
+	function onTouchStart(event: TouchEvent<HTMLButtonElement>) {
+		if (event.touches.length !== 1) { touchStart.current = null; return; }
+		touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+	}
+	function onTouchEnd(event: TouchEvent<HTMLButtonElement>) {
+		const start = touchStart.current;
+		touchStart.current = null;
+		if (!start || event.changedTouches.length !== 1) return;
+		const dx = event.changedTouches[0].clientX - start.x;
+		const dy = event.changedTouches[0].clientY - start.y;
+		const action = swipeAction(dx, dy);
+		if (action) {
+			lastSwipe.current = Date.now();
+			answer(action === 'known');
+		}
 	}
 
 	return (
 		<main className="study">
 			<header className="study__header">
-				<div><p className="study__context">{mode === 'lang' ? 'Languages' : 'Development'} practice</p><h1>Study cards</h1></div>
-				<Link to="/dashboard">Home</Link>
+				<div><p className="study__context">{mode === 'lang' ? t.languages : t.development}</p><h1>{t.studyCards}</h1></div>
+				<Link to="/dashboard">{t.home}</Link>
 			</header>
-			<p className="study__notice">Example cards · Progress in this practice session isn’t saved.</p>
-			<div className="study__progress-label"><span>{complete ? 'Practice complete' : `Card ${session.index + 1} of ${deck.length}`}</span><span>{session.index} of {deck.length} reviewed</span></div>
-			<progress className="study__progress" value={session.index} max={deck.length} aria-label="Cards reviewed" />
+			<p className="study__notice">{t.exampleNotice}</p>
+			<div className="study__progress-label"><span>{complete ? t.complete : `${remaining} ${t.remaining}`}</span><span>{cards.length - remaining} / {cards.length}</span></div>
+			<progress className="study__progress" value={cards.length - remaining} max={cards.length} aria-label={t.reviewed} />
 			{complete ? (
-				<section className="study__card study__complete" aria-live="polite">
-					<p className="study__topic">Practice complete</p>
-					<h2>Nice work.</h2>
-					<p>You knew {session.known} of {deck.length} example cards.</p>
-					<button className="study__reveal" type="button" onClick={() => setSession(initialSession)}>Practice again</button>
+				<section className="study__complete" aria-live="polite">
+					<p className="study__topic">{t.complete}</p><h2>{t.goodWork}</h2>
+					<button className="study__reveal" type="button" onClick={() => { setSession(createSession(cards.length)); setShowAnswer(false); }}>{t.practiceAgain}</button>
 				</section>
 			) : (
 				<>
-					<section className="study__card" aria-label="Practice card">
-						<p className="study__topic">{card.topic}</p>
-						<h2>{card.prompt}</h2>
-						<p className="study__hint">{card.hint}</p>
-						<div className="study__answer" aria-live="polite">{revealed ? card.answer : 'Think of your answer, then reveal it.'}</div>
-						{!revealed && <button className="study__reveal" type="button" onClick={() => setRevealed(true)}>Show answer</button>}
-					</section>
-					<div className="study__actions" aria-label="Rate your answer">
-						<button type="button" disabled={!revealed} onClick={() => answer(false)}>Still learning</button>
-						<button type="button" disabled={!revealed} onClick={() => answer(true)}>I knew it</button>
+					<button type="button" className={`study__card${showAnswer ? ' is-flipped' : ''}`} onClick={flip} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={() => { touchStart.current = null; }} aria-label={`${t.cardLabel}: ${showAnswer ? card.answer : card.prompt}. ${showAnswer ? t.flipBack : t.frontHint}`} aria-pressed={showAnswer}>
+						<span className="study__card-inner">
+							<span className="study__face study__face--front" aria-hidden={showAnswer}><span className="study__topic">{card.topic}</span><strong>{card.prompt}</strong><span className="study__hint">{card.hint}</span></span>
+							<span className="study__face study__face--back" aria-hidden={!showAnswer}><span className="study__topic">{card.topic}</span><strong lang={mode === 'lang' ? 'ru' : undefined}>{card.answer}</strong><span className="study__hint">{t.backHint}</span></span>
+						</span>
+					</button>
+					<p className="study__gestures">{t.gestures}</p>
+					<div className="study__actions" aria-label={t.cardLabel}>
+						<button type="button" onClick={() => answer(false)}>{t.learn}</button>
+						<button type="button" onClick={() => answer(true)}>{t.know}</button>
 					</div>
 				</>
 			)}

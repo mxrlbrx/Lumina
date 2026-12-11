@@ -22,3 +22,13 @@ test('starting and switching paths persist across rehydration', async () => {
   assert.equal(useLearning.getState().hasStarted, true);
   assert.equal(useLearning.getState().mode, 'lang');
 });
+
+test('interface language persists across rehydration', async () => {
+  useLearning.getState().setLanguage('ru');
+  const saved = values.get('lumina-learning');
+  assert.equal(JSON.parse(saved).state.language, 'ru');
+  useLearning.getState().setLanguage('en');
+  values.set('lumina-learning', saved);
+  await useLearning.persist.rehydrate();
+  assert.equal(useLearning.getState().language, 'ru');
+});

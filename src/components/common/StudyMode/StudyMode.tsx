@@ -1,5 +1,6 @@
 import { DevIcon } from '../icons/DevIcon';
 import { LangIcon } from '../icons/LangIcon';
+import { useText } from '../../../store/i18n';
 import './_studyMode.scss';
 
 type StudyModeProps = {
@@ -8,8 +9,9 @@ type StudyModeProps = {
 };
 
 export function StudyMode({ activeMode, onChange }: StudyModeProps) {
+	const t = useText();
 	return (
-		<div className="study-mode" role="group" aria-label="Choose a learning path">
+		<div className="study-mode" role="group" aria-label={t.choosePath}>
 			<button type="button" aria-pressed={activeMode === 'lang'}
 				className={`study-mode__card study-mode__card--lang ${activeMode === 'lang' ? 'is-active' : ''}`}
 				onClick={() => onChange('lang')}
@@ -17,7 +19,7 @@ export function StudyMode({ activeMode, onChange }: StudyModeProps) {
 				<div className="study-mode__icon-wrapper">
 					<LangIcon />
 				</div>
-				<p className="study-mode__description">Languages</p>
+				<p className="study-mode__description">{t.languages}</p>
 			</button>
 
 			<button type="button" aria-pressed={activeMode === 'dev'}
@@ -27,7 +29,7 @@ export function StudyMode({ activeMode, onChange }: StudyModeProps) {
 				<div className="study-mode__icon-wrapper">
 					<DevIcon />
 				</div>
-				<p className="study-mode__description">Development</p>
+				<p className="study-mode__description">{t.development}</p>
 			</button>
 		</div>
 	);

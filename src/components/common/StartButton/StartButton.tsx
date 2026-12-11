@@ -1,4 +1,5 @@
 import './_startButton.scss';
+import { useText } from '../../../store/i18n';
 
 type StartButtonProps = {
 	mode: 'lang' | 'dev';
@@ -6,5 +7,6 @@ type StartButtonProps = {
 };
 
 export function StartButton({ mode, onClick }: StartButtonProps) {
-	return <button type="button" className={`start-button start-button--${mode}`} onClick={onClick}>Start learning</button>;
+	const t = useText();
+	return <button type="button" className={`start-button start-button--${mode}`} onClick={onClick}>{t.start}</button>;
 }
