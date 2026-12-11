@@ -1,13 +1,17 @@
 import { useRef, useState, type TouchEvent } from 'react';
 import { Check, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useDeck } from '../../data/useDecks';
 import { useLearning, type LearningMode } from '../../store/uiStore';
 import { useText } from '../../store/i18n';
 import { answerCard, createSession, revealCard, swipeAction } from './session';
 import './_study.scss';
 
-function DemoSession({ mode }: { mode: LearningMode }) {
+type StudyCard = { prompt: string; hint: string; answer: string };
+function DemoSession({ mode, deckCards }: { mode: LearningMode; deckCards?: StudyCard[] }) {
 	const t = useText();
-	const cards = mode === 'lang' ? [
+	const [snapshot] = useState(deckCards);
+	const cards = snapshot ?? (mode === 'lang' ? [
 		{ prompt: 'Hello', hint: '', answer: 'Привет' },
 		{ prompt: 'Thank you', hint: '', answer: 'Спасибо' },
 		{ prompt: 'See you soon', hint: '', answer: 'До скорой встречи' },
@@ -15,7 +19,7 @@ function DemoSession({ mode }: { mode: LearningMode }) {
 		{ prompt: 'Closure', hint: t.jsClosureQuestion, answer: t.jsClosureAnswer },
 		{ prompt: 'const', hint: t.jsConstQuestion, answer: t.jsConstAnswer },
 		{ prompt: 'Promise', hint: t.jsPromiseQuestion, answer: t.jsPromiseAnswer },
-	];
+	]);
 	const [session, setSession] = useState(() => createSession(cards.length));
 	const [showAnswer, setShowAnswer] = useState(false);
 	const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -63,7 +67,7 @@ function DemoSession({ mode }: { mode: LearningMode }) {
 					<button type="button" className={`study__card${showAnswer ? ' is-flipped' : ''}`} onClick={flip} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={() => { touchStart.current = null; }} aria-label={`${t.cardLabel}: ${showAnswer ? card.answer : `${card.prompt}. ${card.hint}`}. ${showAnswer ? t.flipBack : t.frontHint}`} aria-pressed={showAnswer}>
 						<span className="study__card-inner">
 							<span className="study__face study__face--front" aria-hidden={showAnswer}><strong>{card.prompt}</strong>{card.hint && <span className="study__hint">{card.hint}</span>}</span>
-							<span className="study__face study__face--back" aria-hidden={!showAnswer}><strong lang={mode === 'lang' ? 'ru' : undefined}>{card.answer}</strong></span>
+							<span className="study__face study__face--back" aria-hidden={!showAnswer}><strong lang={!deckCards && mode === 'lang' ? 'ru' : undefined}>{card.answer}</strong></span>
 						</span>
 					</button>
 					<div className="study__actions" aria-label={t.cardLabel}>
@@ -76,7 +80,19 @@ function DemoSession({ mode }: { mode: LearningMode }) {
 	);
 }
 
+function DeckStudy({ id, mode }: { id: string; mode: LearningMode }) {
+	const t = useText();
+	const { data, error } = useDeck(id);
+	if (error) return <main className="study study--message"><p role="alert">{t.storageError}</p><Link to="/dashboard">{t.returnHome}</Link></main>;
+	if (!data) return <main className="study study--message"><p role="status">{t.loading}</p></main>;
+	if (!data.deck || data.deck.mode !== mode) return <main className="study study--message"><p>{t.notFound}</p><Link to="/dashboard">{t.returnHome}</Link></main>;
+	if (!data.cards.length) return <main className="study study--message"><p>{t.noStudyCards}</p><Link to={`/decks/${id}`}>{t.editDeckLink}</Link></main>;
+	return <DemoSession key={id} mode={mode} deckCards={data.cards.map((card) => ({ prompt: card.front, hint: '', answer: card.back }))} />;
+}
+
 export function Study() {
 	const mode = useLearning((state) => state.mode);
-	return <DemoSession key={mode} mode={mode} />;
+	const [params] = useSearchParams();
+	const deckId = params.get('deck');
+	return deckId ? <DeckStudy key={`${mode}:${deckId}`} id={deckId} mode={mode} /> : <DemoSession key={mode} mode={mode} />;
 }

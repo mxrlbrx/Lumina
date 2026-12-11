@@ -1,0 +1,30 @@
+.editor {
+	width: min(100% - 48px, 720px); margin: 0 auto; padding: max(40px, env(safe-area-inset-top)) 0 56px;
+	h1 { margin: 24px 0; font-size: clamp(28px, 5vw, 36px); letter-spacing: -.04em; }
+	h2 { font-size: 19px; }
+	&__back { display: inline-block; color: #cbd2d9; text-decoration: underline; text-underline-offset: 4px; }
+	&__panel { padding: 24px; border: 1px solid #303139; border-radius: 22px; background: #12151b; }
+	&__form { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+	&__form h2 { margin-bottom: 8px; }
+	&__form label { font-size: 14px; font-weight: 700; }
+	&__form input, &__form textarea { width: 100%; padding: 12px 14px; border: 1px solid #51545d; border-radius: 12px; color: #f8f8fa; background: #090b10; resize: vertical; }
+	&__form textarea { min-height: 78px; }
+	&__primary, &__secondary, &__study { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 20px; border-radius: 100px; font-weight: 700; }
+	&__primary { background: var(--accent); color: #171219; }
+	&__secondary, &__study { border: 1px solid #646972; color: #f3f5f7; }
+	&__primary:disabled, &__secondary:disabled, &__delete:disabled { opacity: .5; cursor: not-allowed; }
+	&__form-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+	&__section-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 36px 0 18px; }
+	&__section-title span { color: #aeb8c2; font-size: 14px; }
+	&__muted { color: #b6bec8; margin: 0 0 24px; }
+	&__cards { display: grid; gap: 10px; margin-bottom: 24px; }
+	&__card { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px; border: 1px solid #303139; border-radius: 16px; background: #12151b; overflow-wrap: anywhere; white-space: pre-wrap; }
+	&__card p { color: #b6bec8; margin-top: 6px; }
+	&__card-actions { display: flex; flex-shrink: 0; gap: 4px; }
+	&__card-actions button { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 10px; color: #d7dce1; }
+	&__card-actions button:hover { background: #30343b; }
+	&__error { margin-top: 12px; color: #ffaaa0; }
+	&__delete { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 24px; color: #ffaaa0; }
+}
+@media (min-width: 768px) { .editor { padding-top: 56px; } }
+@media (max-width: 360px) { .editor { width: calc(100% - 32px); } .editor__panel { padding: 18px; } }
