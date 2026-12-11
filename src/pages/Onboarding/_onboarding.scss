@@ -1,26 +1,15 @@
 .onboarding {
-	color: var(--main-light);
-	height: 100dvh;
-	overflow: hidden;
-
+	width: min(100% - 48px, 430px);
+	min-height: 100dvh;
+	margin: 0 auto;
+	padding: max(56px, env(safe-area-inset-top)) 0 max(32px, env(safe-area-inset-bottom));
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-
-	&__content {
-		margin: auto 0;
-
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 16px;
-	}
-
-	&__head {
-		margin: 0;
-	}
-
-	&__description {
-		text-align: center;
-	}
+	&__content { margin: auto 0; padding: 48px 0; text-align: center; }
+	&__head { font-size: clamp(42px, 9vw, 56px); letter-spacing: -0.055em; line-height: 1.05; }
+	&__description { max-width: 340px; margin-top: 20px; color: #b6bec8; font-size: 16px; line-height: 1.6; }
+}
+@media (min-width: 768px) {
+	.onboarding { min-height: min(100dvh, 900px); padding-top: 110px; padding-bottom: 60px; }
 }

@@ -1,47 +1,8 @@
 .start-button {
-	border: 2px solid transparent;
-	border-radius: 100px;
-
-	padding: 16px 32px;
-	width: 100%;
-	height: auto;
-	margin: 0 0 24px;
-
-	color: var(--main-light);
-	font-weight: 700;
-	cursor: pointer;
-
-	transition:
-		background-color 200ms ease,
-		border-color 200ms ease,
-		box-shadow 100ms ease,
-		transform 100ms ease;
-
-	&--lang {
-		background-color: var(--main-orange);
-		border-color: var(--main-orange);
-
-		box-shadow:
-			0 6px 0 #c94b28,
-			0 8px 16px rgb(255 122 80 / 20%);
-
-		&:active {
-			transform: translateY(5px);
-			box-shadow: 0 1px 0 #c94b28;
-		}
-	}
-
-	&--dev {
-		background-color: var(--main-purple);
-		border-color: var(--main-purple);
-
-		box-shadow:
-			0 6px 0 #6500a3,
-			0 8px 16px rgb(157 0 255 / 20%);
-
-		&:active {
-			transform: translateY(5px);
-			box-shadow: 0 1px 0 #6500a3;
-		}
-	}
+	width: 100%; min-height: 54px; border: 2px solid var(--accent); border-radius: 100px;
+	color: var(--main-light); font-weight: 700; transition: background-color 180ms ease, color 180ms ease;
+	&--lang { --accent: var(--main-orange); }
+	&--dev { --accent: var(--main-purple); }
+	&:hover { background: var(--accent); color: #101015; }
+	&:active { background: var(--accent); color: #101015; }
 }

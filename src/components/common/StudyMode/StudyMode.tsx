@@ -9,8 +9,8 @@ type StudyModeProps = {
 
 export function StudyMode({ activeMode, onChange }: StudyModeProps) {
 	return (
-		<div className="study-mode">
-			<div
+		<div className="study-mode" role="group" aria-label="Choose a learning path">
+			<button type="button" aria-pressed={activeMode === 'lang'}
 				className={`study-mode__card study-mode__card--lang ${activeMode === 'lang' ? 'is-active' : ''}`}
 				onClick={() => onChange('lang')}
 			>
@@ -18,9 +18,9 @@ export function StudyMode({ activeMode, onChange }: StudyModeProps) {
 					<LangIcon />
 				</div>
 				<p className="study-mode__description">Languages</p>
-			</div>
+			</button>
 
-			<div
+			<button type="button" aria-pressed={activeMode === 'dev'}
 				className={`study-mode__card study-mode__card--dev ${activeMode === 'dev' ? 'is-active' : ''}`}
 				onClick={() => onChange('dev')}
 			>
@@ -28,7 +28,7 @@ export function StudyMode({ activeMode, onChange }: StudyModeProps) {
 					<DevIcon />
 				</div>
 				<p className="study-mode__description">Development</p>
-			</div>
+			</button>
 		</div>
 	);
 }

@@ -1,96 +1,28 @@
 .study-mode {
-	display: flex;
-	gap: 20px;
-
-	margin-top: 10vh;
-
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+	width: min(100%, 340px);
 	&__card {
-		position: relative;
-		isolation: isolate;
-
+		--accent: var(--main-orange);
+		min-width: 0;
+		min-height: 126px;
+		padding: 20px 10px;
+		border: 1px solid #292932;
+		border-radius: 24px;
+		background: #131319;
+		color: #c1c2cc;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 12px;
-
-		border-radius: 24px;
-		padding: 20px;
-		width: 140px;
-		height: auto;
-
-		opacity: 0.45;
-
-		transition:
-			opacity 0.2s ease,
-			transform 0.2s ease;
-
-		&:hover {
-			cursor: pointer;
-		}	
-
-		&.is-active {
-			opacity: 1;
-		}
-
-		&.is-active:hover {
-			opacity: 1;
-		}
-
-		&::before {
-			content: '';
-			position: absolute;
-			z-index: 0;
-			left: 50%;
-			top: 50%;
-			width: 150px;
-			height: 150px;
-			transform: translate(-50%, -50%);
-			border-radius: 50%;
-			background: radial-gradient(circle, var(--glow-color) 0%, transparent 70%);
-			opacity: 0.4;
-			pointer-events: none;
-		}
-
-		& > * {
-			position: relative;
-			z-index: 1;
-		}
-
-		&--lang {
-			--glow-color: var(--main-orange);
-
-			border: 1.5px solid var(--main-orange);
-			box-shadow: 0 8px 16px rgba(255, 122, 80, 0.15);
-
-			.study-mode__icon-wrapper {
-				background: var(--main-orange);
-			}
-		}
-
-		&--dev {
-			--glow-color: var(--main-purple);
-
-			border: 1.5px solid var(--main-purple);
-			box-shadow: 0 8px 16px rgba(157, 122, 255, 0.12);
-
-			.study-mode__icon-wrapper {
-				background: var(--main-purple);
-			}
-		}
-	}
-
-	&__icon-wrapper {
-		padding: 12px;
-		border-radius: 16px;
-		display: flex;
 		justify-content: center;
-		align-items: center;
+		gap: 12px;
+		transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+		&--dev { --accent: var(--main-purple); }
+		&:hover { border-color: var(--accent); color: #fff; }
+		&.is-active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, #131319); color: #fff; }
 	}
-
-	&__description {
-		font-family: 'Inter';
-		font-weight: 700;
-		font-size: 14px;
-		color: #fff;
-	}
+	&__icon-wrapper { width: 48px; height: 48px; border-radius: 15px; background: #33313a; display: grid; place-items: center; }
+	.is-active &__icon-wrapper { background: var(--accent); }
+	&__description { font-weight: 700; font-size: 14px; }
 }
