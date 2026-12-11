@@ -32,3 +32,12 @@ test('interface language persists across rehydration', async () => {
   await useLearning.persist.rehydrate();
   assert.equal(useLearning.getState().language, 'ru');
 });
+
+test('study tutorial completion persists and old settings default to unseen', async () => {
+  useLearning.setState({ tutorialComplete: false });
+  values.set('lumina-learning', JSON.stringify({ state: { hasStarted: true, mode: 'lang', language: 'en' }, version: 0 }));
+  await useLearning.persist.rehydrate();
+  assert.equal(useLearning.getState().tutorialComplete, false);
+  useLearning.getState().completeTutorial();
+  assert.equal(JSON.parse(values.get('lumina-learning')).state.tutorialComplete, true);
+});

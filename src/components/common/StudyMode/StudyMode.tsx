@@ -1,5 +1,4 @@
-import { DevIcon } from '../icons/DevIcon';
-import { LangIcon } from '../icons/LangIcon';
+import { Code2, Globe } from 'lucide-react';
 import { useText } from '../../../store/i18n';
 import './_studyMode.scss';
 
@@ -17,7 +16,7 @@ export function StudyMode({ activeMode, onChange }: StudyModeProps) {
 				onClick={() => onChange('lang')}
 			>
 				<div className="study-mode__icon-wrapper">
-					<LangIcon />
+					<Globe aria-hidden="true" />
 				</div>
 				<p className="study-mode__description">{t.languages}</p>
 			</button>
@@ -27,7 +26,7 @@ export function StudyMode({ activeMode, onChange }: StudyModeProps) {
 				onClick={() => onChange('dev')}
 			>
 				<div className="study-mode__icon-wrapper">
-					<DevIcon />
+					<Code2 aria-hidden="true" />
 				</div>
 				<p className="study-mode__description">{t.development}</p>
 			</button>
