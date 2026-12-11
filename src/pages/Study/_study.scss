@@ -3,6 +3,8 @@
 	&__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 	&--message { gap: 20px; align-items: flex-start; }
 	&--message a { text-decoration: underline; text-underline-offset: 4px; }
+	&__error { margin-top: 20px; color: #ffaaa0; text-align: center; }
+	&__actions button:disabled { opacity: .5; cursor: wait; }
 	&__card { display: block; width: 100%; min-height: 360px; color: #f8f8fa; text-align: center; perspective: 1000px; touch-action: pan-x; }
 	&__card-inner { display: grid; min-height: 360px; transform-style: preserve-3d; transition: transform 300ms ease; }
 	&__card.is-flipped &__card-inner { transform: rotateY(180deg); }

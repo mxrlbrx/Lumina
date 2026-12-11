@@ -1,17 +1,23 @@
 import Dexie, { type Table } from 'dexie';
 import type { LearningMode } from '../store/uiStore';
+import { scheduleReview, type Schedule } from './scheduling.ts';
 
 export type Deck = { id: string; mode: LearningMode; title: string; createdAt: number };
 export type Card = { id: string; deckId: string; front: string; back: string; createdAt: number };
+export type CardProgress = Schedule & { cardId: string; deckId: string; reviewedAt: number };
+export type Review = { id: string; cardId: string; deckId: string; known: boolean; reviewedAt: number };
 type CardInput = { front: string; back: string };
 
 export class DeckRepository extends Dexie {
 	decks!: Table<Deck, string>;
 	cards!: Table<Card, string>;
+	progress!: Table<CardProgress, string>;
+	reviews!: Table<Review, string>;
 
 	constructor(name = 'lumina-decks') {
 		super(name);
 		this.version(1).stores({ decks: 'id, mode', cards: 'id, deckId' });
+		this.version(2).stores({ decks: 'id, mode', cards: 'id, deckId', progress: 'cardId, deckId, dueAt', reviews: 'id, cardId, deckId, reviewedAt' });
 	}
 
 	async listDecks(mode: LearningMode) {
@@ -45,15 +51,32 @@ export class DeckRepository extends Dexie {
 		});
 	}
 	async deleteCard(deckId: string, id: string) {
-		return this.transaction('rw', this.cards, async () => {
+		return this.transaction('rw', this.cards, this.progress, this.reviews, async () => {
 			const card = await this.cards.get(id);
-			if (card?.deckId === deckId) await this.cards.delete(id);
+			if (card?.deckId === deckId) {
+				await this.cards.delete(id);
+				await this.progress.delete(id);
+				await this.reviews.where('cardId').equals(id).delete();
+			}
 		});
 	}
 	async deleteDeck(id: string) {
-		return this.transaction('rw', this.decks, this.cards, async () => {
+		return this.transaction('rw', this.decks, this.cards, this.progress, this.reviews, async () => {
 			await this.cards.where('deckId').equals(id).delete();
+			await this.progress.where('deckId').equals(id).delete();
+			await this.reviews.where('deckId').equals(id).delete();
 			await this.decks.delete(id);
+		});
+	}
+	async recordReview(deckId: string, cardId: string, known: boolean, now = Date.now()) {
+		return this.transaction('rw', this.cards, this.progress, this.reviews, async () => {
+			const card = await this.cards.get(cardId);
+			if (!card || card.deckId !== deckId) throw new Error('Card not found');
+			const previous = await this.progress.get(cardId);
+			const progress: CardProgress = { cardId, deckId, reviewedAt: now, ...scheduleReview(previous, known, now) };
+			await this.progress.put(progress);
+			await this.reviews.add({ id: crypto.randomUUID(), cardId, deckId, known, reviewedAt: now });
+			return progress;
 		});
 	}
 	async destroy() { await this.delete(); }

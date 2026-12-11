@@ -7,6 +7,7 @@ import { Study } from './pages/Study/Study';
 import { Settings } from './pages/Settings/Settings';
 import { Tutorial } from './pages/Tutorial/Tutorial';
 import { DeckEditor } from './pages/DeckEditor/DeckEditor';
+import { Progress } from './pages/Progress/Progress';
 import { useLearning } from './store/uiStore';
 
 export function App() {
@@ -26,6 +27,7 @@ export function App() {
 				<Route path="/study" element={tutorialComplete ? <Study /> : <Navigate to={{ pathname: '/tutorial', search: location.search }} replace />} />
 				<Route path="/tutorial" element={<Tutorial />} />
 				<Route path="/settings" element={<Settings />} />
+				<Route path="/progress" element={<Progress />} />
 			</Route>
 		</Routes>
 	);

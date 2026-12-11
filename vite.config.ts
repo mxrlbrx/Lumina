@@ -9,15 +9,15 @@ export default defineConfig({
 		react(),
 		VitePWA({
 			registerType: 'autoUpdate',
-			includeAssets: ['favicon.ico', 'lumina-icon__light__192.png', 'lumina-icon__light__512.png'],
+			includeAssets: ['icons/lumina-icon__light__64.svg', 'icons/lumina-icon__light__180.png'],
+			workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
 			manifest: {
 				name: 'Lumina',
 				short_name: 'Lumina',
 				description: 'Flashcards for languages & development',
-				theme_color: '#0f172a',
-				background_color: '#ffffff',
+				theme_color: '#07090e',
+				background_color: '#07090e',
 				display: 'standalone',
-				orientation: 'portrait',
 				icons: [
 					{ src: './icons/lumina-icon__light__192.png', sizes: '192x192', type: 'image/png' },
 					{ src: './icons/lumina-icon__light__512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
