@@ -1,27 +1,36 @@
+import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { DevIcon } from '../../components/common/icons/DevIcon';
 import { LangIcon } from '../../components/common/icons/LangIcon';
+import logo from '../../assets/icons/svg/lumina-icon__light__64.svg?raw';
+import { useLearning } from '../../store/uiStore';
 import './_dashboard.scss';
 
 export function Dashboard() {
 	const [params, setParams] = useSearchParams();
-	const mode = params.get('mode') === 'dev' ? 'dev' : 'lang';
+	const savedMode = useLearning((state) => state.mode);
+	const setMode = useLearning((state) => state.setMode);
+	const requestedMode = params.get('mode');
+	const mode = requestedMode === 'dev' || requestedMode === 'lang' ? requestedMode : savedMode;
+	useEffect(() => {
+		if (requestedMode === 'dev' || requestedMode === 'lang') setMode(requestedMode);
+	}, [requestedMode, setMode]);
 	const isLang = mode === 'lang';
 
 	return (
 		<main className={`dashboard dashboard--${mode}`}>
 			<header className="dashboard__header">
 				<div>
-					<Link className="dashboard__brand" to="/" aria-label="Lumina, back to welcome">lumina<span>.</span></Link>
+					<span className="dashboard__brand">lumina<span>.</span></span>
 					<h1>Your learning space</h1>
 					<p>A little practice goes a long way.</p>
 				</div>
-				<div className="dashboard__brand-mark" aria-hidden="true">✳</div>
+				<div className="dashboard__brand-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: logo.replace('fill="#07090E"', 'fill="currentColor"') }} />
 			</header>
 
 			<div className="dashboard__switch" role="group" aria-label="Learning path">
-				<button type="button" aria-pressed={isLang} onClick={() => setParams({ mode: 'lang' })}>Languages</button>
-				<button type="button" aria-pressed={!isLang} onClick={() => setParams({ mode: 'dev' })}>Development</button>
+				<button type="button" aria-pressed={isLang} onClick={() => { setMode('lang'); setParams({ mode: 'lang' }); }}>Languages</button>
+				<button type="button" aria-pressed={!isLang} onClick={() => { setMode('dev'); setParams({ mode: 'dev' }); }}>Development</button>
 			</div>
 
 			<section className="dashboard__overview" aria-labelledby="overview-title">
@@ -45,7 +54,7 @@ export function Dashboard() {
 					<p>Your {isLang ? 'language' : 'development'} decks will appear here when they’re available.</p>
 				</div>
 			</section>
-			<footer className="dashboard__footer"><span>Made for curious minds.</span><Link to="/">Change your starting point</Link></footer>
+			<footer className="dashboard__footer"><span>Made for curious minds.</span><Link to="/welcome">Change your starting point</Link></footer>
 		</main>
 	);
 }

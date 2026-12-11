@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { StartButton } from '../../components/common/StartButton/StartButton';
 import { StudyMode } from '../../components/common/StudyMode/StudyMode';
+import { useLearning } from '../../store/uiStore';
 import './_onboarding.scss';
 
 export function Onboarding() {
-	const [activeMode, setActiveMode] = useState<'lang' | 'dev'>('lang');
+	const mode = useLearning((state) => state.mode);
+	const start = useLearning((state) => state.start);
+	const [activeMode, setActiveMode] = useState(mode);
 	const navigate = useNavigate();
 	return (
 		<main className="onboarding">
@@ -18,7 +21,7 @@ export function Onboarding() {
 				</p>
 			</div>
 
-			<StartButton mode={activeMode} onClick={() => navigate(`/dashboard?mode=${activeMode}`)} />
+			<StartButton mode={activeMode} onClick={() => { start(activeMode); navigate('/dashboard', { replace: true }); }} />
 		</main>
 	);
 }
