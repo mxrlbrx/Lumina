@@ -1,7 +1,7 @@
 import { useText } from '../../store/i18n';
 import { useLearning } from '../../store/uiStore';
 import { Link } from 'react-router-dom';
-import { BookOpen, ChevronRight } from 'lucide-react';
+import { AnimatedIcon } from '../../components/AnimatedIcon/AnimatedIcon';
 import './_settings.scss';
 
 export function Settings() {
@@ -19,7 +19,7 @@ export function Settings() {
 					<button type="button" lang="ru" aria-pressed={language === 'ru'} onClick={() => setLanguage('ru')}>{t.russian}</button>
 				</div>
 			</section>
-			<Link className="settings__tutorial" to="/tutorial"><BookOpen aria-hidden="true" /><span>{t.showTutorial}</span><ChevronRight aria-hidden="true" /></Link>
+			<Link className="settings__tutorial" to="/tutorial"><AnimatedIcon name="book" size={20} /><span>{t.showTutorial}</span><AnimatedIcon name="chevron" size={20} /></Link>
 		</main>
 	);
 }

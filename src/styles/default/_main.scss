@@ -13,6 +13,10 @@ html { background: var(--bg-dark); }
 body { font-family: 'DM Sans', system-ui, sans-serif; color: var(--main-light); }
 button, a { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+@keyframes home-icon-draw { from { stroke-dasharray: 0 1; opacity: 0; } to { stroke-dasharray: 1 1; opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+	.registry-home-svg.is-animated path:last-child { animation: home-icon-draw 600ms ease both; }
+}
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }

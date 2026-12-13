@@ -1,5 +1,6 @@
 import { useRef, useState, type TouchEvent } from 'react';
-import { Check, CheckCircle2, RotateCcw } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
+import { AnimatedIcon } from '../../components/AnimatedIcon/AnimatedIcon';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDeck } from '../../data/useDecks';
 import { deckRepository, type Card, type CardProgress } from '../../data/decks';
@@ -85,7 +86,7 @@ function DemoSession({ mode, deckCards, deckId }: { mode: LearningMode; deckCard
 			{complete ? (
 				<section className="study__complete" aria-live="polite">
 					<CheckCircle2 size={48} aria-hidden="true" /><span className="study__sr-only">{t.complete}</span>
-					<button className="study__reveal" type="button" aria-label={t.practiceAgain} title={t.practiceAgain} onClick={() => { recorded.current.clear(); setSession(createSession(cards.length)); setShowAnswer(false); }}><RotateCcw aria-hidden="true" /></button>
+					<button className="study__reveal" type="button" aria-label={t.practiceAgain} title={t.practiceAgain} onClick={() => { recorded.current.clear(); setSession(createSession(cards.length)); setShowAnswer(false); }}><AnimatedIcon name="repeat" /></button>
 				</section>
 			) : (
 				<>
@@ -96,8 +97,8 @@ function DemoSession({ mode, deckCards, deckId }: { mode: LearningMode; deckCard
 						</span>
 					</button>
 					<div className="study__actions" aria-label={t.cardLabel}>
-						<button type="button" aria-label={t.learn} title={t.learn} disabled={saving} onClick={() => void answer(false)}><RotateCcw aria-hidden="true" /></button>
-						<button type="button" aria-label={t.know} title={t.know} disabled={saving} onClick={() => void answer(true)}><Check aria-hidden="true" /></button>
+						<button type="button" aria-label={t.learn} title={t.learn} disabled={saving} onClick={() => void answer(false)}><AnimatedIcon name="repeat" /></button>
+						<button type="button" aria-label={t.know} title={t.know} disabled={saving} onClick={() => void answer(true)}><AnimatedIcon name="check" /></button>
 					</div>
 					{saveError && <p className="study__error" role="alert">{t.saveError}</p>}
 				</>
