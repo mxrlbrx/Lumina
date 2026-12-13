@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Layout } from './components/Layout/Layout';
 import { Onboarding } from './pages/Onboarding/Onboarding';
 import { useLearning } from './store/uiStore';
@@ -18,9 +18,15 @@ export function App() {
 	const tutorialComplete = useLearning((state) => state.tutorialComplete);
 	const location = useLocation();
 	const t = useText();
+	const [catalogError, setCatalogError] = useState(false);
+	useEffect(() => {
+		let active = true;
+		void Promise.all([import('./data/catalog'), import('./data/decks'), import('./data/Lumina-Cards-400.json')]).then(([{ importCatalog }, { deckRepository }, { default: catalog }]) => importCatalog(deckRepository, catalog)).catch(() => { if (active) setCatalogError(true); });
+		return () => { active = false; };
+	}, []);
 	useEffect(() => { document.documentElement.lang = language; }, [language]);
 	return (
-		<Suspense fallback={<main className="route-loading" role="status">{t.loading}</main>}><Routes>
+		<><div role="alert">{catalogError && t.catalogError}</div><Suspense fallback={<main className="route-loading" role="status">{t.loading}</main>}><Routes>
 			<Route path="/" element={hasStarted ? <Navigate to="/dashboard" replace /> : <Onboarding />} />
 			<Route path="/welcome" element={<Onboarding />} />
 			<Route element={<Layout />}>
@@ -32,6 +38,6 @@ export function App() {
 				<Route path="/settings" element={<Settings />} />
 				<Route path="/progress" element={<Progress />} />
 			</Route>
-		</Routes></Suspense>
+		</Routes></Suspense></>
 	);
 }
