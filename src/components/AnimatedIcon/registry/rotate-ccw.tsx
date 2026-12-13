@@ -23,15 +23,15 @@ const RotateCCWIcon = forwardRef<RotateCCWIconHandle, RotateCCWIconProps>(
     useImperativeHandle(ref, () => {
       isControlledRef.current = true;
       return {
-        startAnimation: () => controls.start("animate"),
-        stopAnimation: () => controls.start("normal"),
+        startAnimation: () => { controls.set("normal"); return controls.start("animate"); },
+        stopAnimation: () => controls.set("normal"),
       };
     });
 
     const handleMouseEnter = useCallback(
       (e: React.MouseEvent<HTMLSpanElement>) => {
         if (isControlledRef.current) onMouseEnter?.(e);
-        else controls.start("animate");
+        else { controls.set("normal"); controls.start("animate"); }
       },
       [controls, onMouseEnter]
     );
@@ -39,7 +39,7 @@ const RotateCCWIcon = forwardRef<RotateCCWIconHandle, RotateCCWIconProps>(
     const handleMouseLeave = useCallback(
       (e: React.MouseEvent<HTMLSpanElement>) => {
         if (isControlledRef.current) onMouseLeave?.(e);
-        else controls.start("normal");
+        else controls.set("normal");
       },
       [controls, onMouseLeave]
     );
@@ -59,10 +59,10 @@ const RotateCCWIcon = forwardRef<RotateCCWIconHandle, RotateCCWIconProps>(
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="2"
-          transition={{ type: "spring", stiffness: 250, damping: 25 }}
+          transition={{ duration: 0.6, ease: "easeInOut" }}
           variants={{
-            normal: { rotate: "0deg" },
-            animate: { rotate: "-50deg" },
+            normal: { rotate: 0 },
+            animate: { rotate: [0, -360] },
           }}
           viewBox="0 0 24 24"
           width={size}
