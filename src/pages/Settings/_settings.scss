@@ -8,6 +8,12 @@
 	&__choices button { min-width: 120px; min-height: 48px; padding: 10px 20px; border: 1px solid #50535b; border-radius: 100px; color: #e6e9ed; font-weight: 700; }
 	&__choices button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: #171219; }
 	&__choices button:hover:not([aria-pressed='true']) { background: #272a32; }
+	&__backup-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+	&__backup-actions button { min-height: 48px; display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border: 1px solid #646972; border-radius: 100px; color: #f3f5f7; font-weight: 700; }
+	&__backup-actions button:hover:not(:disabled) { background: #272a32; }
+	&__backup-actions button:disabled { opacity: .5; cursor: wait; }
+	&__file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+	&__section > .settings__backup-error { color: #ffaaa0; }
 	&__tutorial { display: flex; align-items: center; gap: 14px; min-height: 64px; margin-top: 16px; padding: 18px 24px; border: 1px solid #303139; border-radius: 20px; background: #12151b; font-weight: 700; }
 	&__tutorial:hover { background: #20232a; }
 	&__tutorial svg { width: 20px; flex: 0 0 20px; color: var(--accent); }

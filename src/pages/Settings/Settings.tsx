@@ -2,6 +2,7 @@ import { useText } from '../../store/i18n';
 import { useLearning } from '../../store/uiStore';
 import { Link } from 'react-router-dom';
 import { AnimatedIcon } from '../../components/AnimatedIcon/AnimatedIcon';
+import { BackupSettings } from './BackupSettings';
 import './_settings.scss';
 
 export function Settings() {
@@ -19,6 +20,7 @@ export function Settings() {
 					<button type="button" lang="ru" aria-pressed={language === 'ru'} onClick={() => setLanguage('ru')}>{t.russian}</button>
 				</div>
 			</section>
+			<BackupSettings />
 			<Link className="settings__tutorial" to="/tutorial"><AnimatedIcon name="book" size={20} /><span>{t.showTutorial}</span><AnimatedIcon name="chevron" size={20} /></Link>
 		</main>
 	);
