@@ -1,23 +1,26 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Layout } from './components/Layout/Layout';
 import { Onboarding } from './pages/Onboarding/Onboarding';
-import { Dashboard } from './pages/Dashboard/Dashboard';
-import { Study } from './pages/Study/Study';
-import { Settings } from './pages/Settings/Settings';
-import { Tutorial } from './pages/Tutorial/Tutorial';
-import { DeckEditor } from './pages/DeckEditor/DeckEditor';
-import { Progress } from './pages/Progress/Progress';
 import { useLearning } from './store/uiStore';
+import { useText } from './store/i18n';
+
+const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard').then((module) => ({ default: module.Dashboard })));
+const Study = lazy(() => import('./pages/Study/Study').then((module) => ({ default: module.Study })));
+const Settings = lazy(() => import('./pages/Settings/Settings').then((module) => ({ default: module.Settings })));
+const Tutorial = lazy(() => import('./pages/Tutorial/Tutorial').then((module) => ({ default: module.Tutorial })));
+const DeckEditor = lazy(() => import('./pages/DeckEditor/DeckEditor').then((module) => ({ default: module.DeckEditor })));
+const Progress = lazy(() => import('./pages/Progress/Progress').then((module) => ({ default: module.Progress })));
 
 export function App() {
 	const hasStarted = useLearning((state) => state.hasStarted);
 	const language = useLearning((state) => state.language);
 	const tutorialComplete = useLearning((state) => state.tutorialComplete);
 	const location = useLocation();
+	const t = useText();
 	useEffect(() => { document.documentElement.lang = language; }, [language]);
 	return (
-		<Routes>
+		<Suspense fallback={<main className="route-loading" role="status">{t.loading}</main>}><Routes>
 			<Route path="/" element={hasStarted ? <Navigate to="/dashboard" replace /> : <Onboarding />} />
 			<Route path="/welcome" element={<Onboarding />} />
 			<Route element={<Layout />}>
@@ -29,6 +32,6 @@ export function App() {
 				<Route path="/settings" element={<Settings />} />
 				<Route path="/progress" element={<Progress />} />
 			</Route>
-		</Routes>
+		</Routes></Suspense>
 	);
 }
