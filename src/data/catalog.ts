@@ -10,15 +10,28 @@ const text = (v: unknown): v is string => typeof v === 'string' && v.trim().leng
 const integer = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 const unique = (values: string[]) => new Set(values).size === values.length;
 const member = (v: unknown, values: readonly string[]) => typeof v === 'string' && values.includes(v);
-const side = (v: unknown) => {
+export function isJsonValue(value: unknown, seen = new Set<object>()): boolean {
+ if (value === null || typeof value === 'string' || typeof value === 'boolean') return true;
+ if (typeof value === 'number') return Number.isFinite(value);
+ if (typeof value !== 'object' || seen.has(value)) return false;
+ if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) return false;
+ seen.add(value);
+ const valid = Object.values(value).every(item => isJsonValue(item, seen));
+ seen.delete(value);
+ return valid;
+}
+export function isSupportedGrading(answerType: string, grading: string): boolean {
+ const byType: Record<string, string> = { english_text:'text_with_review', russian_text:'text_with_review', sentence:'text_with_review', javascript_term:'code_exact_with_review', javascript_code:'code_exact_with_review', russian_explanation:'self_review', javascript_value:'typed_value', custom_text:'self_review' };
+ return byType[answerType] === grading;
+}
+export const isCatalogSide = (v: unknown) => {
  if (!record(v) || !text(v.prompt) || !text(v.instruction) || !text(v.answer) || !member(v.promptFormat, ['text','code']) || !member(v.answerType, ['english_text','russian_text','sentence','javascript_term','javascript_code','russian_explanation','javascript_value']) || !member(v.grading, ['text_with_review','code_exact_with_review','self_review','typed_value']) || !Array.isArray(v.acceptedAnswers) || !v.acceptedAnswers.every(text) || !v.acceptedAnswers.includes(v.answer)) return false;
- const gradeByType: Record<string,string> = { english_text:'text_with_review', russian_text:'text_with_review', sentence:'text_with_review', javascript_term:'code_exact_with_review', javascript_code:'code_exact_with_review', russian_explanation:'self_review', javascript_value:'typed_value' };
- if (gradeByType[v.answerType as string] !== v.grading) return false;
+ if (!isSupportedGrading(v.answerType as string, v.grading as string)) return false;
  if (v.context !== undefined && typeof v.context !== 'string') return false;
  if (v.grading === 'typed_value') {
   if (v.answerType !== 'javascript_value' || !member(v.resultType, ['number','string','boolean','array','object','null','undefined'])) return false;
   if (v.resultType === 'undefined') return !('expectedValue' in v);
-  if (!('expectedValue' in v)) return false;
+  if (!('expectedValue' in v) || !isJsonValue(v.expectedValue)) return false;
   const value = v.expectedValue;
   if (v.resultType === 'null') return value === null;
   if (v.resultType === 'array') return Array.isArray(value);
@@ -34,7 +47,7 @@ export function validateCatalog(input: unknown): Catalog {
  const modes = ['forward_reveal','forward_type','reverse_reveal','reverse_type'];
  if (c.presentationModes.length !== 4 || !c.presentationModes.every(m => record(m) && member(m.id,modes) && m.id === `${m.direction}_${m.interaction}`) || !unique(c.presentationModes.map(m=>m.id))) throw new Error('Invalid modes');
  if (!c.decks.every(d=>record(d) && text(d.id) && member(d.track,['en','js']) && c.tracks.some(t=>t.id===d.track) && text(d.title) && text(d.level) && integer(d.order) && integer(d.cardCount)) || !unique(c.decks.map(d=>d.id))) throw new Error('Invalid decks');
- if (!c.cards.every(card=>record(card) && text(card.id) && text(card.deckId) && member(card.track,['en','js']) && integer(card.order) && text(card.level) && member(card.kind,['vocabulary','sentence','concept','code_prediction']) && text(card.contentKey) && side(card.forward) && side(card.reverse) && (card.example === undefined || typeof card.example === 'string') && (card.explanation === undefined || typeof card.explanation === 'string') && c.decks.some(d=>d.id===card.deckId && d.track===card.track)) || !unique(c.cards.map(x=>x.id)) || !unique(c.cards.map(x=>x.contentKey))) throw new Error('Invalid cards');
+ if (!c.cards.every(card=>record(card) && text(card.id) && text(card.deckId) && member(card.track,['en','js']) && integer(card.order) && text(card.level) && member(card.kind,['vocabulary','sentence','concept','code_prediction']) && text(card.contentKey) && isCatalogSide(card.forward) && isCatalogSide(card.reverse) && (card.example === undefined || typeof card.example === 'string') && (card.explanation === undefined || typeof card.explanation === 'string') && c.decks.some(d=>d.id===card.deckId && d.track===card.track)) || !unique(c.cards.map(x=>x.id)) || !unique(c.cards.map(x=>x.contentKey))) throw new Error('Invalid cards');
  if (!unique(c.decks.map(d=>JSON.stringify([d.track,d.order]))) || !unique(c.cards.map(card=>JSON.stringify([card.deckId,card.order])))) throw new Error('Duplicate order');
  if (c.decks.some(d=>c.cards.filter(card=>card.deckId===d.id).length !== d.cardCount) || c.tracks.some(t=>c.cards.filter(card=>card.track===t.id).length !== t.cardCount)) throw new Error('Invalid counts');
  return c;
