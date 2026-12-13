@@ -24,7 +24,7 @@ const SettingsIcon = forwardRef<SettingsIconHandle, SettingsIconProps>(
       isControlledRef.current = true;
 
       return {
-        startAnimation: () => controls.start("animate"),
+        startAnimation: () => { controls.set("normal"); return controls.start("animate"); },
         stopAnimation: () => controls.start("normal"),
       };
     });
