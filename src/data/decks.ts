@@ -1,14 +1,16 @@
 import type { CatalogCard, CatalogDeck } from './catalog.ts';
 import Dexie, { type Table } from 'dexie';
 import type { LearningMode } from '../store/uiStore';
-import { scheduleReview, type Schedule } from './scheduling.ts';
+import { initial, type Schedule, type CardDirection, type ReviewState } from './scheduling.ts';
+import { ReviewConflict, createAttempt, expectedVersion, equalData, reviewEvent, type Confirmation, type ReviewEvent } from './review.ts';
+import { createPresentation, type CardFormat } from './card-presentation.ts';
+import { migrateSchedules } from './migrate-schedules.ts';
+export type { CardDirection, ReviewState } from './scheduling.ts';
 
 export type Deck = { source?: 'custom'; id: string; mode: LearningMode; title: string; createdAt: number };
 export type Card = { source?: 'custom'; contentNeedsReview?: boolean; content?: Pick<CatalogCard, 'kind' | 'level' | 'forward' | 'reverse' | 'example' | 'explanation'>; id: string; deckId: string; front: string; back: string; createdAt: number };
 export type CardProgress = Schedule & { cardId: string; deckId: string; reviewedAt: number };
-export type CardDirection = 'forward' | 'reverse';
-export type ReviewState = CardProgress & { direction: CardDirection };
-export type Review = { id: string; cardId: string; deckId: string; known: boolean; reviewedAt: number };
+export type Review = ReviewEvent | { id: string; cardId: string; deckId: string; known: boolean; reviewedAt: number };
 type CardInput = { front: string; back: string };
 
 export class DeckRepository extends Dexie {
@@ -20,6 +22,8 @@ export class DeckRepository extends Dexie {
 	catalogCards!: Table<CatalogCard, string>;
 	reviews!: Table<Review, string>;
 
+	migrationError?: string;
+
 	constructor(name = 'lumina-decks') {
 		super(name);
 		this.version(1).stores({ decks: 'id, mode', cards: 'id, deckId' });
@@ -30,6 +34,21 @@ export class DeckRepository extends Dexie {
 			const progress = await tx.table('progress').toArray() as CardProgress[];
 			await tx.table('reviewStates').bulkAdd(progress.map((entry) => ({ ...entry, direction: 'forward' })));
 		});
+		// Dexie can recreate missing v3 stores if an outdated client reopens the DB.
+		// Both authoritative stores need distinct names, even after such a repair.
+		this.version(4).stores({
+			reviews: null, reviewStates: null,
+			reviewEvents: 'id, cardId, deckId, reviewedAt',
+			reviewStatesV4: '[cardId+direction], deckId, dueAt, cardId',
+		}).upgrade(async tx => {
+			try { await migrateSchedules(tx); }
+			catch (error) {
+				this.migrationError = error instanceof Error ? error.message : 'Migration failed';
+				throw error;
+			}
+		});
+		this.reviewStates = this.table('reviewStatesV4');
+		this.reviews = this.table('reviewEvents');
 	}
 
 	async listDecks(mode: LearningMode) {
@@ -94,18 +113,64 @@ export class DeckRepository extends Dexie {
 			await this.decks.delete(id);
 		});
 	}
-	async recordReview(deckId: string, cardId: string, known: boolean, now = Date.now()) {
-		return this.transaction('rw', this.cards, this.progress, this.reviewStates, this.reviews, async () => {
-			const card = await this.cards.get(cardId);
-			if (!card || card.deckId !== deckId) throw new Error('Card not found');
-			const previous = await this.progress.get(cardId);
-			const progress: CardProgress = { cardId, deckId, reviewedAt: now, ...scheduleReview(previous, known, now) };
-			await this.progress.put(progress);
-			await this.reviewStates.put({ ...progress, direction: 'forward' });
-			await this.reviews.add({ id: crypto.randomUUID(), cardId, deckId, known, reviewedAt: now });
-			return progress;
+	async recoverySnapshot() {
+		// Dynamic schema: never upgrade or recreate a failed database during recovery.
+		const db = new Dexie(this.name);
+		try {
+			await db.open();
+			return await db.transaction('r', db.tables, async () => {
+				const tables: Record<string, unknown[]> = {};
+				for (const table of db.tables) tables[table.name] = await table.toArray();
+				return { format: 'lumina-recovery', reason: this.migrationError, version: db.verno, tables };
+			});
+		} finally { db.close(); }
+	}
+
+	private async material(cardId: string) {
+		const custom = await this.cards.get(cardId);
+		const builtin = await this.catalogCards.get(cardId);
+		if (custom && !builtin) {
+			const deck = await this.decks.get(custom.deckId);
+			if (deck) return { card: custom, mode: deck.mode };
+		}
+		if (builtin && !custom && (await this.catalogDecks.get(builtin.deckId))?.track === builtin.track) {
+			return { card: builtin, mode: undefined };
+		}
+		throw new ReviewConflict('Card not found or conflicting owner');
+	}
+
+	async beginReview(cardId: string, format: CardFormat) {
+		return this.transaction('r', [this.cards, this.decks, this.catalogCards, this.catalogDecks, this.reviewStates], async () => {
+			const { card, mode } = await this.material(cardId);
+			const state = await this.reviewStates.get([cardId, format.startsWith('forward_') ? 'forward' : 'reverse']);
+			return createAttempt(card, mode, format, state);
 		});
 	}
+
+	async confirmReview(input: Confirmation): Promise<ReviewEvent> {
+		const command = structuredClone(input);
+		const event = reviewEvent(command);
+		const engine = await (await import('./fsrs-adapter.ts')).getEngine();
+		return this.transaction('rw', [this.cards, this.decks, this.catalogCards, this.catalogDecks, this.reviewStates, this.reviews], async () => {
+			const prior = await this.reviews.get(event.id);
+			if (prior) {
+				if (!equalData(prior, event)) throw new Error('Review ID conflict');
+				return event;
+			}
+			const { card, mode } = await this.material(event.cardId);
+			const current = 'front' in command.presentation && 'front' in card && event.format === 'forward_reveal'
+				? { front: card.front, back: card.back, mode }
+				: createPresentation(card, event.format, mode);
+			if (card.deckId !== event.deckId || !equalData(current, command.presentation)) throw new ReviewConflict('Card changed');
+			const previous = await this.reviewStates.get([card.id, event.direction]);
+			if (!equalData(expectedVersion(previous), command.expected) || (previous && previous.deckId !== card.deckId)) throw new ReviewConflict('Stale review');
+			const next = engine.apply(previous ?? initial(event, event.reviewedAt), event.rating, event.reviewedAt);
+			await this.reviews.add(event);
+			await this.reviewStates.put(next);
+			return event;
+		});
+	}
+
 	async destroy() { await this.delete(); }
 }
 export const deckRepository = new DeckRepository();

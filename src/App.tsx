@@ -18,15 +18,29 @@ export function App() {
 	const tutorialComplete = useLearning((state) => state.tutorialComplete);
 	const location = useLocation();
 	const t = useText();
-	const [catalogError, setCatalogError] = useState(false);
+	const [catalogError, setCatalogError] = useState<'catalogError' | 'blockedUpgrade' | 'migrationFailure' | null>(null);
 	useEffect(() => {
 		let active = true;
-		void Promise.all([import('./data/catalog'), import('./data/decks'), import('./data/Lumina-Cards-400.json')]).then(([{ importCatalog }, { deckRepository }, { default: catalog }]) => importCatalog(deckRepository, catalog)).catch(() => { if (active) setCatalogError(true); });
-		return () => { active = false; };
+		let unsubscribe: (() => void) | undefined;
+		void Promise.all([import('./data/catalog'), import('./data/decks'), import('./data/Lumina-Cards-400.json')])
+			.then(async ([{ importCatalog }, { deckRepository }, { default: catalog }]) => {
+				if (!active) return;
+				const blocked = () => setCatalogError('blockedUpgrade');
+				deckRepository.on('blocked', blocked);
+				unsubscribe = () => deckRepository.on('blocked').unsubscribe(blocked);
+				try {
+					await deckRepository.open();
+					await importCatalog(deckRepository, catalog);
+					if (active) setCatalogError(null);
+				} catch {
+					if (active) setCatalogError(deckRepository.migrationError ? 'migrationFailure' : 'catalogError');
+				}
+			}).catch(() => { if (active) setCatalogError('catalogError'); });
+		return () => { active = false; unsubscribe?.(); };
 	}, []);
 	useEffect(() => { document.documentElement.lang = language; }, [language]);
 	return (
-		<><div role="alert">{catalogError && t.catalogError}</div><Suspense fallback={<main className="route-loading" role="status">{t.loading}</main>}><Routes>
+		<><div role="alert">{catalogError && t[catalogError]}</div><Suspense fallback={<main className="route-loading" role="status">{t.loading}</main>}><Routes>
 			<Route path="/" element={hasStarted ? <Navigate to="/dashboard" replace /> : <Onboarding />} />
 			<Route path="/welcome" element={<Onboarding />} />
 			<Route element={<Layout />}>

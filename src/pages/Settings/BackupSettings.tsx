@@ -14,13 +14,15 @@ export function BackupSettings() {
 		if (pending) return;
 		setPending(true); setMessage(''); setError(false);
 		try {
-			const data = await exportBackup(deckRepository);
+			const recovery = !!deckRepository.migrationError;
+			const data = recovery ? await deckRepository.recoverySnapshot() : await exportBackup(deckRepository);
 			const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-			if (blob.size > MAX_BACKUP_BYTES) { setMessage(t.backupTooLarge); setError(true); return; }
+			if (!recovery && blob.size > MAX_BACKUP_BYTES) { setMessage(t.backupTooLarge); setError(true); return; }
 			const url = URL.createObjectURL(blob);
 			const anchor = document.createElement('a');
-			anchor.href = url; anchor.download = `lumina-backup-${new Date().toISOString().slice(0, 10)}.json`;
+			anchor.href = url; anchor.download = `${data.format}-${new Date().toISOString().slice(0, 10)}.json`;
 			anchor.click();
+			if (recovery) setMessage(t.recoveryInfo);
 			window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 		} catch { setMessage(t.exportError); setError(true); }
 		finally { setPending(false); }

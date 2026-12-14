@@ -3,17 +3,18 @@ import { CheckCircle2 } from 'lucide-react';
 import { AnimatedIcon } from '../../components/AnimatedIcon/AnimatedIcon';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDeck } from '../../data/useDecks';
-import { deckRepository, type Card, type CardProgress } from '../../data/decks';
+import { deckRepository, type Card, type ReviewState } from '../../data/decks';
+import { ReviewConflict, studyAttempt, type Confirmation } from '../../data/review';
 import { isDue } from '../../data/scheduling';
 import { useLearning, type LearningMode } from '../../store/uiStore';
 import { useText } from '../../store/i18n';
 import { answerCard, createSession, revealCard, swipeAction } from './session';
 import './_study.scss';
 
-type StudyCard = { id?: string; prompt: string; hint: string; answer: string };
+type StudyCard = { source?: Card; state?: ReviewState; prompt: string; hint: string; answer: string };
 function DemoSession({ mode, deckCards, deckId }: { mode: LearningMode; deckCards?: StudyCard[]; deckId?: string }) {
 	const t = useText();
-	const [snapshot] = useState(deckCards);
+	const [snapshot, setSnapshot] = useState(deckCards);
 	const cards = snapshot ?? (mode === 'lang' ? [
 		{ prompt: 'Hello', hint: '', answer: 'Привет' },
 		{ prompt: 'Thank you', hint: '', answer: 'Спасибо' },
@@ -26,42 +27,40 @@ function DemoSession({ mode, deckCards, deckId }: { mode: LearningMode; deckCard
 	const [session, setSession] = useState(() => createSession(cards.length));
 	const [showAnswer, setShowAnswer] = useState(false);
 	const [saving, setSaving] = useState(false);
-	const [saveError, setSaveError] = useState(false);
+	const [saveError, setSaveError] = useState<'conflict' | 'write' | null>(null);
 	const processing = useRef(false);
 	const recorded = useRef(new Set<string>());
+	const [pending, setPending] = useState<Confirmation | null>(null);
 	const touchStart = useRef<{ x: number; y: number } | null>(null);
 	const lastSwipe = useRef(0);
 	const remaining = new Set(session.queue).size;
 	const complete = remaining === 0;
-	const card = cards[session.queue[0]];
+	const card: StudyCard = cards[session.queue[0]];
 
 	async function answer(known: boolean) {
-		if (processing.current) return;
+		if (processing.current || (pending && (pending.rating === 'good') !== known)) return;
 		processing.current = true;
-		setSaving(true); setSaveError(false);
+		setSaving(true); setSaveError(null);
 		try {
-			if (deckId && card.id && !recorded.current.has(card.id)) {
-				await deckRepository.recordReview(deckId, card.id, known && !session.revealed);
-				recorded.current.add(card.id);
+			if (deckId && card.source && !recorded.current.has(card.source.id)) {
+				const command: Confirmation = pending ?? {
+					...studyAttempt(card.source, mode, card.state),
+					rating: known ? 'good' : 'again', reviewedAt: Date.now(),
+				};
+				setPending(command);
+				await deckRepository.confirmReview(command);
+				recorded.current.add(card.source.id);
+				setPending(null);
 			}
 			setSession((current) => answerCard(current, known));
 			setShowAnswer(false);
-		} catch { setSaveError(true); }
+		} catch (error) { setSaveError(error instanceof ReviewConflict ? 'conflict' : 'write'); }
 		finally { processing.current = false; setSaving(false); }
 	}
-	async function flip() {
+	function flip() {
 		if (processing.current || Date.now() - lastSwipe.current < 500) return;
-		processing.current = true;
-		setSaving(true); setSaveError(false);
-		try {
-			if (!showAnswer && deckId && card.id && !recorded.current.has(card.id)) {
-				await deckRepository.recordReview(deckId, card.id, false);
-				recorded.current.add(card.id);
-			}
-			if (!showAnswer) setSession((current) => revealCard(current));
-			setShowAnswer((current) => !current);
-		} catch { setSaveError(true); }
-		finally { processing.current = false; setSaving(false); }
+		if (!showAnswer) setSession((current) => revealCard(current));
+		setShowAnswer((current) => !current);
 	}
 	function onTouchStart(event: TouchEvent<HTMLButtonElement>) {
 		if (event.touches.length !== 1) { touchStart.current = null; return; }
@@ -83,10 +82,15 @@ function DemoSession({ mode, deckCards, deckId }: { mode: LearningMode; deckCard
 	return (
 		<main className="study">
 			<h1 className="study__sr-only">{t.studyCards}</h1>
-			{complete ? (
+			{saveError === 'conflict' ? (
+				<section className="study__complete">
+					<p role="alert">{t.reviewConflict}</p>
+					<button className="study__reveal" type="button" aria-label={t.practiceAgain} title={t.practiceAgain} onClick={() => window.location.reload()}><AnimatedIcon name="repeat" /></button>
+				</section>
+			) : complete ? (
 				<section className="study__complete" aria-live="polite">
 					<CheckCircle2 size={48} aria-hidden="true" /><span className="study__sr-only">{t.complete}</span>
-					<button className="study__reveal" type="button" aria-label={t.practiceAgain} title={t.practiceAgain} onClick={() => { recorded.current.clear(); setSession(createSession(cards.length)); setShowAnswer(false); }}><AnimatedIcon name="repeat" /></button>
+					<button className="study__reveal" type="button" aria-label={t.practiceAgain} title={t.practiceAgain} onClick={() => { recorded.current.clear(); setSnapshot(deckCards); setSession(createSession(deckCards?.length ?? cards.length)); setShowAnswer(false); }}><AnimatedIcon name="repeat" /></button>
 				</section>
 			) : (
 				<>
@@ -97,8 +101,8 @@ function DemoSession({ mode, deckCards, deckId }: { mode: LearningMode; deckCard
 						</span>
 					</button>
 					<div className="study__actions" aria-label={t.cardLabel}>
-						<button type="button" aria-label={t.learn} title={t.learn} disabled={saving} onClick={() => void answer(false)}><AnimatedIcon name="repeat" /></button>
-						<button type="button" aria-label={t.know} title={t.know} disabled={saving} onClick={() => void answer(true)}><AnimatedIcon name="check" /></button>
+						<button type="button" aria-label={t.learn} title={t.learn} disabled={saving || (saveError === 'write' && pending?.rating === 'good')} onClick={() => void answer(false)}><AnimatedIcon name="repeat" /></button>
+						<button type="button" aria-label={t.know} title={t.know} disabled={saving || (saveError === 'write' && pending?.rating === 'again')} onClick={() => void answer(true)}><AnimatedIcon name="check" /></button>
 					</div>
 					{saveError && <p className="study__error" role="alert">{t.saveError}</p>}
 				</>
@@ -107,12 +111,13 @@ function DemoSession({ mode, deckCards, deckId }: { mode: LearningMode; deckCard
 	);
 }
 
-function DeckReady({ id, mode, cards, progress, all }: { id: string; mode: LearningMode; cards: Card[]; progress: CardProgress[]; all: boolean }) {
+function DeckReady({ id, mode, cards, progress, all }: { id: string; mode: LearningMode; cards: Card[]; progress: ReviewState[]; all: boolean }) {
 	const t = useText();
-	const [selected] = useState(() => {
-		const byCard = new Map(progress.map((entry) => [entry.cardId, entry]));
-		return cards.filter((card) => all || isDue(byCard.get(card.id), Date.now())).map((card) => ({ id: card.id, prompt: card.front, hint: '', answer: card.back }));
-	});
+	const byCard = new Map(progress.map((entry) => [entry.cardId, entry]));
+	const [selection] = useState(() => cards.filter(card => all || isDue(byCard.get(card.id), Date.now())));
+	const selected = selection.map(card => ({
+		source: card, state: byCard.get(card.id), prompt: card.front, hint: '', answer: card.back,
+	}));
 	if (!selected.length) return <main className="study study--message"><p>{t.noDue}</p><Link to={`/study?deck=${encodeURIComponent(id)}&all=1`}>{t.reviewAll}</Link></main>;
 	return <DemoSession mode={mode} deckId={id} deckCards={selected} />;
 }

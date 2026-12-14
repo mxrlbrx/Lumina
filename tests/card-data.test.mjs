@@ -52,9 +52,10 @@ test('backup v2 restores built-in content and directional state without duplicat
  const target = new DeckRepository('catalog-backup-target');
  try {
   await importCatalog(source, sampleCatalog());
-  await source.reviewStates.add({ cardId:'builtin-card', deckId:'builtin-deck', direction:'reverse', dueAt:30, reviewedAt:20, intervalDays:3 });
-  const backup = await exportBackup(source);
-  assert.equal(backup.version, 2);
+  await source.reviewStates.add({ cardId:'builtin-card', deckId:'builtin-deck', algorithm:'legacy-v1', direction:'reverse', dueAt:30, reviewedAt:20, intervalDays:3 });
+  const { decks, cards, catalogDecks, catalogCards, reviews, reviewStates } = await exportBackup(source);
+  const backup = { format:'lumina-backup', version:2, decks, cards, catalogDecks, catalogCards, reviews, progress:[],
+    reviewStates: reviewStates.map(({cardId,deckId,direction,dueAt,reviewedAt,intervalDays}) => ({cardId,deckId,direction,dueAt,reviewedAt,intervalDays})) };
   await importBackup(target, backup); await importBackup(target, backup);
   assert.equal(await target.catalogCards.count(), 1);
   assert.equal((await target.reviewStates.get(['builtin-card','reverse'])).dueAt, 30);
@@ -110,8 +111,8 @@ test('restoring conflicting builtin progress fails atomically', async () => {
  const source=new DeckRepository('conflict-src'), target=new DeckRepository('conflict-dst');
  try {
   await importCatalog(source,sampleCatalog()); await importCatalog(target,sampleCatalog());
-  await source.reviewStates.add({cardId:'builtin-card',deckId:'builtin-deck',direction:'reverse',intervalDays:1,dueAt:30,reviewedAt:20});
-  await target.reviewStates.add({cardId:'builtin-card',deckId:'builtin-deck',direction:'reverse',intervalDays:3,dueAt:90,reviewedAt:40});
+  await source.reviewStates.add({cardId:'builtin-card',deckId:'builtin-deck',algorithm:'legacy-v1',direction:'reverse',intervalDays:1,dueAt:30,reviewedAt:20});
+  await target.reviewStates.add({cardId:'builtin-card',deckId:'builtin-deck',algorithm:'legacy-v1',direction:'reverse',intervalDays:3,dueAt:90,reviewedAt:40});
   await assert.rejects(importBackup(target,await exportBackup(source)));
   assert.equal((await target.reviewStates.get(['builtin-card','reverse'])).dueAt,90);
  } finally {await source.destroy(); await target.destroy();}
