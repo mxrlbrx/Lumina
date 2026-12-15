@@ -22,3 +22,18 @@
 }
 @media (min-width: 768px) { .study { min-height: 100dvh; } .study__card, .study__card-inner, .study__complete { min-height: 400px; } }
 @media (max-width: 360px) { .study { width: calc(100% - 32px); } }
+.study__format {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 16px auto;
+	width: fit-content;
+}
+.study__task { color: inherit; text-align: center; min-width: 0; }
+.study__task pre { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; text-align: start; }
+.study__task form { display: grid; gap: 8px; width: 100%; }
+.study__task textarea { width: 100%; min-height: 88px; }
+.study__ratings { flex-wrap: wrap; }
+.study__ratings button { border-radius: 12px; min-width: 105px; width: auto; height: auto; min-height: 48px; padding: 6px 12px; }
+.study__ratings button:disabled,
+.study__task button:disabled { opacity: .6; }

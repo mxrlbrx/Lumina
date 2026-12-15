@@ -4,6 +4,7 @@ import type { LearningMode } from '../store/uiStore';
 import { initial, type Schedule, type CardDirection, type ReviewState } from './scheduling.ts';
 import { ReviewConflict, createAttempt, expectedVersion, equalData, reviewEvent, type Confirmation, type ReviewEvent } from './review.ts';
 import { createPresentation, type CardFormat } from './card-presentation.ts';
+import { newTasksPerDay, studyDay, type StudyDeckData } from './study-queue.ts';
 import { migrateSchedules } from './migrate-schedules.ts';
 export type { CardDirection, ReviewState } from './scheduling.ts';
 
@@ -12,6 +13,8 @@ export type Card = { source?: 'custom'; contentNeedsReview?: boolean; content?: 
 export type CardProgress = Schedule & { cardId: string; deckId: string; reviewedAt: number };
 export type Review = ReviewEvent | { id: string; cardId: string; deckId: string; known: boolean; reviewedAt: number };
 type CardInput = { front: string; back: string };
+
+export class StudyLimitReached extends Error {}
 
 export class DeckRepository extends Dexie {
 	decks!: Table<Deck, string>;
@@ -139,6 +142,30 @@ export class DeckRepository extends Dexie {
 		throw new ReviewConflict('Card not found or conflicting owner');
 	}
 
+	private async introducedToday(now: number) {
+		const { start, end } = studyDay(now);
+		const first = await this.reviews.where('reviewedAt').between(start, end, true, false)
+			.filter(r => 'kind' in r && r.revision === 1 && !r.legacyBefore).toArray();
+		return new Set(first.map(r => 'direction' in r && JSON.stringify([r.cardId, r.direction]))).size;
+	}
+
+	async studyDeck(id: string, mode: LearningMode, now: number): Promise<StudyDeckData | undefined> {
+		return this.transaction('r', [this.decks, this.cards, this.catalogDecks, this.catalogCards, this.reviewStates, this.reviews], async () => {
+			const custom = await this.decks.get(id);
+			const builtin = await this.catalogDecks.get(id);
+			if (custom && builtin) throw new ReviewConflict('Conflicting deck');
+			const cards = custom?.mode === mode ? await this.listCards(id)
+				: builtin?.track === (mode === 'lang' ? 'en' : 'js')
+					? (await this.catalogCards.where('deckId').equals(id).toArray()).sort((a,b) => a.order - b.order)
+					: undefined;
+			if (!cards) return undefined;
+			return {
+				mode, cards, states: await this.reviewStates.where('deckId').equals(id).toArray(),
+				introduced: await this.introducedToday(now),
+			};
+		});
+	}
+
 	async beginReview(cardId: string, format: CardFormat) {
 		return this.transaction('r', [this.cards, this.decks, this.catalogCards, this.catalogDecks, this.reviewStates], async () => {
 			const { card, mode } = await this.material(cardId);
@@ -158,12 +185,16 @@ export class DeckRepository extends Dexie {
 				return event;
 			}
 			const { card, mode } = await this.material(event.cardId);
-			const current = 'front' in command.presentation && 'front' in card && event.format === 'forward_reveal'
-				? { front: card.front, back: card.back, mode }
-				: createPresentation(card, event.format, mode);
+			let current;
+			try {
+				current = 'front' in command.presentation && 'front' in card && event.format === 'forward_reveal'
+					? { front: card.front, back: card.back, mode }
+					: createPresentation(card, event.format, mode);
+			} catch { throw new ReviewConflict('Presentation no longer available'); }
 			if (card.deckId !== event.deckId || !equalData(current, command.presentation)) throw new ReviewConflict('Card changed');
 			const previous = await this.reviewStates.get([card.id, event.direction]);
 			if (!equalData(expectedVersion(previous), command.expected) || (previous && previous.deckId !== card.deckId)) throw new ReviewConflict('Stale review');
+			if (!previous && await this.introducedToday(event.reviewedAt) >= newTasksPerDay) throw new StudyLimitReached('Daily new task limit');
 			const next = engine.apply(previous ?? initial(event, event.reviewedAt), event.rating, event.reviewedAt);
 			await this.reviews.add(event);
 			await this.reviewStates.put(next);
