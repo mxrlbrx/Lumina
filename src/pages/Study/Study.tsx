@@ -90,7 +90,7 @@ export function Study() {
 	const ahead = params.get('all') === '1';
 	if (!deckId) return <DemoSession key={mode} mode={mode} />;
 	const labels = [t.forwardReveal, t.forwardType, t.reverseReveal, t.reverseType];
-	return <>
+	return <div className="study-session">
 		<label className="study__format">
 			{t.studyFormat}
 			<select value={format} onChange={event => {
@@ -104,5 +104,5 @@ export function Study() {
 			</select>
 		</label>
 		<SavedStudy key={JSON.stringify([deckId, mode, format, ahead])} id={deckId} mode={mode} format={format} ahead={ahead} />
-	</>;
+	</div>;
 }

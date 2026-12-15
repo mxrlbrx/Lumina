@@ -26,7 +26,8 @@ export function Library({ mode, catalog = false }: { mode: LearningMode; catalog
 	const groups = catalog ? [filter] : ['builtin', 'custom'];
 	return <>
 		<div className="dashboard__deck-actions"><Link className="dashboard__create" to="/decks/new">{t.createDeck}</Link>
-			{!catalog && <Link className="dashboard__demo" to="/cards">{t.fullCatalog}</Link>}</div>
+			{!catalog && <Link className="dashboard__demo" to="/cards">{t.fullCatalog}</Link>}
+			<Link className="dashboard__demo" to="/study">{t.demoPractice}</Link></div>
 		{catalog && <div className="library-filters" role="group" aria-label={t.deckFilter}>{['all','builtin','custom'].map((value, i) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{[t.allDecks,t.readyDecks,t.myDecks][i]}</button>)}</div>}
 		{groups.map(group => {
 			const decks = data.filter(d => group === 'all' || d.source === group);
