@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, Code2, Globe } from 'lucide-react';
-import { AnimatedIcon } from '../../components/AnimatedIcon/AnimatedIcon';
-import { useDecks } from '../../data/useDecks';
+import { Code2, Globe } from 'lucide-react';
+import { Library } from '../../components/DeckCard/Library';
 import logo from '../../assets/icons/svg/lumina-icon__light__64.svg?raw';
 import { useLearning } from '../../store/uiStore';
 import { useText } from '../../store/i18n';
@@ -19,7 +18,7 @@ export function Dashboard() {
 		if (requestedMode === 'dev' || requestedMode === 'lang') setMode(requestedMode);
 	}, [requestedMode, setMode]);
 	const isLang = mode === 'lang';
-	const { data: decks, error: decksError } = useDecks(mode);
+
 
 	return (
 		<main className={`dashboard dashboard--${mode}`}>
@@ -46,19 +45,7 @@ export function Dashboard() {
 				</div>
 			</section>
 
-			<section className="dashboard__decks" aria-labelledby="decks-title">
-				<div className="dashboard__section-heading">
-					<div><h2 id="decks-title">{t.decks}</h2><p>{t.decksDescription}</p></div>
-				</div>
-				<div className="dashboard__deck-actions"><Link className="dashboard__create" to="/decks/new"><AnimatedIcon name="plus" size={18} />{t.createDeck}</Link><Link className="dashboard__demo" to="/study">{t.demoPractice}</Link></div>
-				{decksError ? <p className="dashboard__status" role="alert">{t.storageError}</p> : !decks ? <p className="dashboard__status" role="status">{t.loading}</p> : decks.filter((deck) => deck.mode === mode).length > 0 ? <ul className="dashboard__deck-list">{decks.filter((deck) => deck.mode === mode).map((deck) => <li key={deck.id}><Link to={`/decks/${deck.id}`}><AnimatedIcon name="book" size={22} /><span>{deck.title}</span></Link></li>)}</ul> : <div className="dashboard__empty">
-					<div className="dashboard__empty-icon" aria-hidden="true">
-						<BookOpen size={28} aria-hidden="true" />
-					</div>
-					<h3>{t.noDecks}</h3>
-					<p>{isLang ? t.languageDecksEmpty : t.developmentDecksEmpty}</p>
-				</div>}
-			</section>
+			<Library key={mode} mode={mode} />
 			<footer className="dashboard__footer"><span>{t.curious}</span><Link to="/welcome">{t.changeStart}</Link></footer>
 		</main>
 	);

@@ -12,7 +12,7 @@ export function Layout() {
 			<nav className="navigation" aria-label={t.navigation}>
 				<span className="navigation__title">lumina<span>.</span></span>
 				<NavLink to="/dashboard" className={({ isActive }) => isActive ? 'navigation__link is-active' : 'navigation__link'}><AnimatedIcon navigation name="home" size={23} /><span>{t.home}</span></NavLink>
-				<NavLink to="/study" className={({ isActive }) => isActive ? 'navigation__link is-active' : 'navigation__link'}><AnimatedIcon navigation name="book" size={23} /><span>{t.study}</span></NavLink>
+				<NavLink to="/cards" className={({ isActive }) => isActive ? 'navigation__link is-active' : 'navigation__link'}><AnimatedIcon navigation name="book" size={23} /><span>{t.study}</span></NavLink>
 				<NavLink to="/progress" className={({ isActive }) => isActive ? 'navigation__link is-active' : 'navigation__link'}><AnimatedIcon navigation name="chart" size={23} /><span>{t.progress}</span></NavLink>
 				<NavLink to="/settings" className={({ isActive }) => isActive ? 'navigation__link is-active' : 'navigation__link'}><AnimatedIcon navigation name="settings" size={23} /><span>{t.settings}</span></NavLink>
 			</nav>

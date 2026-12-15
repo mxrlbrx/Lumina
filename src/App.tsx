@@ -6,6 +6,7 @@ import { useLearning } from './store/uiStore';
 import { useText } from './store/i18n';
 
 const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard').then((module) => ({ default: module.Dashboard })));
+const Catalog = lazy(() => import('./pages/Catalog/Catalog').then(module => ({ default: module.Catalog })));
 const Study = lazy(() => import('./pages/Study/Study').then((module) => ({ default: module.Study })));
 const Settings = lazy(() => import('./pages/Settings/Settings').then((module) => ({ default: module.Settings })));
 const Tutorial = lazy(() => import('./pages/Tutorial/Tutorial').then((module) => ({ default: module.Tutorial })));
@@ -45,6 +46,7 @@ export function App() {
 			<Route path="/welcome" element={<Onboarding />} />
 			<Route element={<Layout />}>
 				<Route path="/dashboard" element={<Dashboard />} />
+				<Route path="/cards" element={<Catalog />} />
 				<Route path="/decks/new" element={<DeckEditor />} />
 				<Route path="/decks/:id" element={<DeckEditor />} />
 				<Route path="/study" element={tutorialComplete ? <Study /> : <Navigate to={{ pathname: '/tutorial', search: location.search }} replace />} />

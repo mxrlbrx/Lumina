@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatedIcon } from '../../components/AnimatedIcon/AnimatedIcon';
 import { deckRepository, type Card } from '../../data/decks';
+import { BuiltinDeck } from '../Catalog/BuiltinDeck';
 import { useDeck } from '../../data/useDecks';
 import { useText } from '../../store/i18n';
 import { useLearning } from '../../store/uiStore';
@@ -48,7 +49,8 @@ function ExistingDeck({ id }: { id: string }) {
 	function editCard(card: Card) { setEditing(card.id); setFront(card.front); setBack(card.back); document.getElementById('card-front')?.focus(); }
 	if (error) return <main className="editor"><p role="alert">{t.storageError}</p><Link className="editor__back" to="/dashboard">{t.returnHome}</Link></main>;
 	if (!data) return <main className="editor"><p role="status">{t.loading}</p></main>;
-	if (!data.deck || data.deck.mode !== mode) return <main className="editor"><p>{t.notFound}</p><Link className="editor__back" to="/dashboard">{t.returnHome}</Link></main>;
+	if (!data.deck) return <BuiltinDeck id={id} />;
+	if (data.deck.mode !== mode) return <main className="editor"><p>{t.notFound}</p><Link className="editor__back" to="/dashboard">{t.returnHome}</Link></main>;
 	const { deck, cards } = data;
 	return (
 		<main className="editor">
